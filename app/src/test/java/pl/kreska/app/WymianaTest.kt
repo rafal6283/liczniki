@@ -25,8 +25,11 @@ class WymianaTest {
     fun kazdyPobieranyPlikSieWczytuje() {
         val s = samples()
         val pulled = s.keys.filter(::pulls).sorted()
-        assertEquals(listOf("polar-ekg", "rytm-snu", "rytm-snu-rytm"), pulled)
-        for (n in pulled) Exchange.parse(s.getValue(n)) // nie może rzucić
+        assertEquals(listOf("czynniki-forma", "czynniki-posilki", "czynniki-sen", "polar-ekg", "rytm-snu", "rytm-snu-rytm"), pulled)
+        for (n in pulled) {
+            if (n.startsWith("czynniki")) continue // zapisywane jako pliki do wzorców (Patterns)
+            Exchange.parse(s.getValue(n)) // nie może rzucić
+        }
     }
 
     @Test
@@ -50,5 +53,16 @@ class WymianaTest {
         assertTrue(e is IllegalArgumentException)
         val v = runCatching { Exchange.parse("""{"format":"wymiana-zdarzen","version":2,"source":"polar-ekg"}""") }.exceptionOrNull()
         assertTrue(v?.message.orEmpty().contains("wersja"))
+    }
+
+    @Test
+    fun czynnikiDoWzorcow() {
+        val s = samples()
+        // pliki to „czynniki-dnia” ze źródłem, którego szukają wzorce
+        for (n in listOf("czynniki-posilki", "czynniki-sen", "czynniki-forma")) {
+            val j = org.json.JSONObject(s.getValue(n))
+            assertEquals("czynniki-dnia", j.getString("format"))
+            assertTrue(Patterns.factors.any { it.source == j.getString("source") })
+        }
     }
 }

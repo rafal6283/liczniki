@@ -95,7 +95,9 @@ object KreskaExchange : KoofrExchange {
     override val sources = listOf(
         SRC_NIGHT_NEW to "Rytm Snu (FF w nocy)",
         SRC_ECG to "Polar EKG (epizody AF)",
-        "czynniki" to "Posiłki, sen i treningi (Dziennik talerza, Rytm Snu, Forma) – wzorce w statystykach",
+        "czynniki-posilki" to "Dziennik talerza (posiłki) – wzorce w statystykach",
+        "czynniki-sen" to "Rytm Snu (sen) – wzorce w statystykach",
+        "czynniki-forma" to "Forma (treningi) – wzorce w statystykach",
     )
 
     fun fileName(c: Counter) = "kreska-" + pl.rafal.koofr.KoofrSync.slugify(c.name)
