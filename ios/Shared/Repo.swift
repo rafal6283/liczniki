@@ -9,6 +9,7 @@ enum Repo {
     static func changed() {
         NotificationCenter.default.post(name: .kreskaChanged, object: nil)
         WidgetCenter.shared.reloadAllTimelines()
+        if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         LiveActivityManager.sync()
         Notify.refreshGoalReminders()
     }

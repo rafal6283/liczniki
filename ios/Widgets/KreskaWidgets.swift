@@ -10,36 +10,15 @@ struct KreskaWidgetBundle: WidgetBundle {
         CountersListWidget()
         TrackersWidget()
         TrackerLiveActivity()
+        if #available(iOS 18.0, *) {
+            CounterControl()
+        }
     }
 }
 
 private func nextMidnight() -> Date { Fmt.addDays(Fmt.today, 1).addingTimeInterval(30) }
 
 /* ---------- wybór licznika w ustawieniach widżetu ---------- */
-
-struct CounterEntity: AppEntity {
-    let id: Int
-    let name: String
-
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Licznik"
-    static var defaultQuery = CounterQuery()
-
-    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
-}
-
-struct CounterQuery: EntityQuery {
-    func entities(for identifiers: [Int]) async throws -> [CounterEntity] {
-        Repo.counters().filter { identifiers.contains(Int($0.id)) }.map { CounterEntity(id: Int($0.id), name: $0.name) }
-    }
-
-    func suggestedEntities() async throws -> [CounterEntity] {
-        Repo.counters().map { CounterEntity(id: Int($0.id), name: $0.name) }
-    }
-
-    func defaultResult() async -> CounterEntity? {
-        Repo.counters().first.map { CounterEntity(id: Int($0.id), name: $0.name) }
-    }
-}
 
 struct SelectCounterIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Wybierz licznik"

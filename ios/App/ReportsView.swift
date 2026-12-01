@@ -271,6 +271,13 @@ struct CounterDetailView: View {
                     ] + (st.goalDays.map { [StatItem("\($0)/\(n)", "dni z osiągniętym celem")] } ?? []) + ffItems)
                 }
 
+                let patterns = Patterns.describe(days: st.days, values: st.values, data: Patterns.load())
+                if !patterns.isEmpty {
+                    SectionCard("Wzorce", hint: "Wyraźne różnice (≥ 30%) z dni tygodnia i – gdy są pobrane przez Koofr – z posiłków, snu i treningów.") {
+                        ForEach(patterns, id: \.self) { Text("• " + $0).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading) }
+                    }
+                }
+
                 SectionCard("Serie", hint: "Liczone z całej historii.") {
                     InfoLine(label: "Obecna seria dni z wpisem", value: "\(st.streakCurrent) d")
                     InfoLine(label: "Najdłuższa seria", value: "\(st.streakBest) d")

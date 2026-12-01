@@ -101,3 +101,46 @@ struct ResumeTrackerIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/* ---------- licznik jako parametr (widżety, Centrum sterowania, Siri i Skróty) ---------- */
+
+struct CounterEntity: AppEntity {
+    let id: Int
+    let name: String
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Licznik"
+    static var defaultQuery = CounterQuery()
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+struct CounterQuery: EntityQuery {
+    func entities(for identifiers: [Int]) async throws -> [CounterEntity] {
+        Repo.counters().filter { identifiers.contains(Int($0.id)) }.map { CounterEntity(id: Int($0.id), name: $0.name) }
+    }
+
+    func suggestedEntities() async throws -> [CounterEntity] {
+        Repo.counters().map { CounterEntity(id: Int($0.id), name: $0.name) }
+    }
+
+    func defaultResult() async -> CounterEntity? {
+        Repo.counters().first.map { CounterEntity(id: Int($0.id), name: $0.name) }
+    }
+}
+
+/// „Dodaj do licznika” dla Siri, przycisku czynności i aplikacji Skróty – pyta o licznik, jeśli nie podano.
+struct AddToCounterIntent: AppIntent {
+    static var title: LocalizedStringResource = "Dodaj do licznika"
+    static var description = IntentDescription("Dodaje krok do wybranego licznika w Kresce.")
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Licznik")
+    var counter: CounterEntity
+
+    init() {}
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let total = Repo.increment(Int64(counter.id))
+        return .result(dialog: "\(counter.name): \(Fmt.num(total)) dziś")
+    }
+}

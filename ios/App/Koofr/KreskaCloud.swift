@@ -38,7 +38,12 @@ final class KreskaCloud: ObservableObject {
     func sourceOn(_ p: String) -> Bool { d.object(forKey: "ks_ex_src_\(p)") == nil ? true : d.bool(forKey: "ks_ex_src_\(p)") }
     func setSource(_ p: String, _ v: Bool) { d.set(v, forKey: "ks_ex_src_\(p)"); changed() }
 
-    static let sources: [(String, String)] = [("rytm-snu", "Rytm Snu (FF w nocy)"), ("polar-ekg", "Polar EKG (epizody AF)")]
+    static let sources: [(String, String)] = [
+        ("rytm-snu", "Rytm Snu (FF w nocy)"), ("polar-ekg", "Polar EKG (epizody AF)"),
+        ("czynniki-posilki", "Dziennik talerza (posiłki) – wzorce w statystykach"),
+        ("czynniki-sen", "Rytm Snu (sen) – wzorce w statystykach"),
+        ("czynniki-forma", "Forma (treningi) – wzorce w statystykach"),
+    ]
 
     /// Udostępniane liczniki (domyślnie „FF”) i zdarzenia (domyślnie pierwsze z „AF” w nazwie).
     func sharedCounters(_ cs: [Counter]) -> Set<Int64> {
@@ -157,7 +162,9 @@ final class KreskaCloud: ObservableObject {
         let on = Set(KreskaCloud.sources.map { $0.0 }.filter { sourceOn($0) })
         let got = try await sync.pullExchange(want: { n in
             on.contains { p in n == p || n.hasPrefix(p + "-") }
-        }, force: force) { _, data in try ExtStore.importExchange(data) }
+        }, force: force) { n, data in
+            if n.hasPrefix("czynniki") { try Patterns.save(n, data) } else { try ExtStore.importExchange(data) }
+        }
         if !got.isEmpty { Repo.changed() }
         lastExchangeRun = Date()
         let parts = (sent.isEmpty ? [] : ["wysłano: " + sent.joined(separator: ", ")]) + (got.isEmpty ? [] : ["pobrano: " + got.joined(separator: ", ")])
