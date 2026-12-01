@@ -284,6 +284,7 @@ fun CounterDetail(
         ff?.let { FfNight.combined(st.values, FfNight.taps(c.id, dd.first(), dd.last()), it.detected, it.windows, dd, ComparePrefs.tolSec(ctx) * 1000L) }
     }
     val ffDet = remember(ff, dd) { ff?.let { FfNight.daily(it.detected, dd) } }
+    val patterns = remember(v, dd) { Patterns.describe(dd, st.values, Patterns.load(ctx)) }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { DetailHeader("Licznik", c.name, col, range, onRange, onBack) }
@@ -310,6 +311,12 @@ fun CounterDetail(
                             Num.fmt(ffTotal.sum() / maxOf(1, st.fullDays)) to "razem średnio / dzień",
                         ) else emptyList())
                 )
+            }
+        }
+
+        if (patterns.isNotEmpty()) item {
+            StatSection("Wzorce", "Wyraźne różnice (≥ 30%) z dni tygodnia i – gdy są pobrane przez Koofr – z posiłków, snu i treningów.") {
+                patterns.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
             }
         }
 

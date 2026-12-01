@@ -54,12 +54,14 @@ object Notifier {
     const val CH_RUNNING = "running"
     const val CH_REMIND = "remind"
     const val CH_GOAL = "goal"
+    const val CH_WATCH = "watch"
 
     // Zakresy identyfikatorów powiadomień
     private const val BASE_COUNTER = 100_000
     private const val BASE_TRACKER = 200_000
     private const val BASE_OVERDUE = 300_000
     private const val BASE_GOAL = 400_000
+    private const val BASE_WATCH = 500_000
     private const val ID_REMINDER = 1
 
     fun createChannels(ctx: Context) {
@@ -78,6 +80,10 @@ object Notifier {
             },
             NotificationChannel(CH_GOAL, "Osiągnięte cele", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "Informacja, gdy licznik dojdzie do celu dziennego"
+            },
+            NotificationChannel(CH_WATCH, "Liczniki na zegarku", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Kopia liczników z przyciskiem + dla zegarka (Wear OS)"
+                setShowBadge(false)
             },
         )
         channels.forEach { nm.createNotificationChannel(it) }
@@ -130,12 +136,23 @@ object Notifier {
                 post(ctx, id, trackerNotification(ctx, t, s, i, f, hide))
             }
         }
+        // Zegarek: stałe powiadomienia nie trafiają na Wear OS, więc osobne (zwykłe) z przyciskami.
+        if (Prefs.watchMirror(ctx)) {
+            Repo.counters().forEach { c ->
+                if (c.notify) {
+                    val id = BASE_WATCH + c.id.toInt()
+                    wanted += id
+                    post(ctx, id, watchNotification(ctx, c))
+                }
+            }
+        }
+        QuickAccess.update(ctx)
         // Usuń powiadomienia po skasowanych lub ukrytych pozycjach.
         val nm = ctx.getSystemService(NotificationManager::class.java)
         try {
             nm.activeNotifications.forEach { sbn ->
                 val id = sbn.id
-                if (id >= BASE_COUNTER && id < BASE_OVERDUE && id !in wanted) nm.cancel(id)
+                if ((id >= BASE_COUNTER && id < BASE_OVERDUE || id >= BASE_WATCH && id < BASE_WATCH + 100_000) && id !in wanted) nm.cancel(id)
             }
         } catch (_: Exception) {
         }
@@ -191,6 +208,30 @@ object Notifier {
         if (goal != null && NotifField.C_BAR in f) b.setProgress(goal, total.coerceIn(0, goal), false)
         lockScreen(ctx, b, c.name, hide, R.drawable.ic_stat_tally)
         return b.build()
+    }
+
+    private fun watchNotification(ctx: Context, c: Counter): Notification {
+        val total = Repo.todayTotal(c.id)
+        val goal = c.goal
+        val req = 5_000_000 + c.id.toInt() * 4
+        val inc = NotificationCompat.Action.Builder(0, "+${Num.fmt(c.step)}", action(ctx, ACTION_INC, c.id, req + 2)).build()
+        val dec = NotificationCompat.Action.Builder(0, "−${Num.fmt(c.step)}", action(ctx, ACTION_DEC, c.id, req + 1)).build()
+        return NotificationCompat.Builder(ctx, CH_WATCH)
+            .setSmallIcon(R.drawable.ic_stat_tally)
+            .setContentTitle(if (goal != null) "${c.name}: ${Num.fmt(total)} / ${Num.fmt(goal)}" else "${c.name}: ${Num.fmt(total)}")
+            .setContentText("Dziś")
+            .setColor(Palette.lightArgb(c.color))
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setLocalOnly(false)
+            .setGroup("kreska_watch")
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(openApp(ctx, 0))
+            .addAction(inc)
+            .addAction(dec)
+            .extend(NotificationCompat.WearableExtender().addAction(inc).addAction(dec))
+            .build()
     }
 
     /** Ekran blokady: pełna treść albo — gdy wybrano ukrywanie — sama nazwa. */

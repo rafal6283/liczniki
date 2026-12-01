@@ -95,6 +95,7 @@ object KreskaExchange : KoofrExchange {
     override val sources = listOf(
         SRC_NIGHT_NEW to "Rytm Snu (FF w nocy)",
         SRC_ECG to "Polar EKG (epizody AF)",
+        "czynniki" to "Posiłki, sen i treningi (Dziennik talerza, Rytm Snu, Forma) – wzorce w statystykach",
     )
 
     fun fileName(c: Counter) = "kreska-" + pl.rafal.koofr.KoofrSync.slugify(c.name)
@@ -168,6 +169,10 @@ object KreskaExchange : KoofrExchange {
     }
 
     override suspend fun import(ctx: Context, name: String, data: ByteArray) {
+        if (name.startsWith("czynniki")) {
+            if (!name.contains('/') && !name.contains("..")) java.io.File(Patterns.dir(ctx), "$name.json").writeBytes(data)
+            return
+        }
         Repo.replaceExternal(Exchange.parse(String(data, Charsets.UTF_8)))
     }
 

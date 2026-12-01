@@ -373,6 +373,8 @@ fun SettingsDialog(onDismiss: () -> Unit, onKoofr: () -> Unit = {}) {
     var goalNotify by remember { mutableStateOf(Prefs.goalNotify(ctx)) }
     var fields by remember { mutableStateOf(Prefs.notifFields(ctx)) }
     var hideOnLock by remember { mutableStateOf(Prefs.notifHideOnLock(ctx)) }
+    var watch by remember { mutableStateOf(Prefs.watchMirror(ctx)) }
+    var quick by remember { mutableStateOf(Prefs.quickCounterId(ctx)) }
     val counters = remember { Repo.counters() }
     val trackers = remember { Repo.trackers() }
     var shownC by remember { mutableStateOf(counters.filter { it.notify }.map { it.id }.toSet()) }
@@ -442,6 +444,26 @@ fun SettingsDialog(onDismiss: () -> Unit, onKoofr: () -> Unit = {}) {
                     }
                 }
                 SwitchRow("Na ekranie blokady tylko nazwy", hideOnLock) { hideOnLock = it }
+                SwitchRow("Liczniki z przyciskami także na zegarku", watch) { watch = it }
+                Text(
+                    "Zegarek z Wear OS nie pokazuje stałych powiadomień, więc Kreska doda osobne, ciche – na telefonie zobaczysz je zgrupowane.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (counters.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("Szybki licznik", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Kafelek „Kreska +1” w szybkich ustawieniach (dostępny z ekranu blokady) i widżet na ekranie głównym dodają do tego licznika.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        counters.forEach { c ->
+                            FilterChip(selected = quick == c.id || quick < 0 && c == counters.first(), onClick = { quick = c.id }, label = { Text(c.name) })
+                        }
+                    }
+                }
                 TextButton(onClick = { fields = NotifField.defaults }) { Text("Przywróć domyślne") }
                 HorizontalDivider()
                 Text("Kopia zapasowa", fontWeight = FontWeight.SemiBold)
@@ -460,6 +482,8 @@ fun SettingsDialog(onDismiss: () -> Unit, onKoofr: () -> Unit = {}) {
             TextButton(onClick = {
                 Prefs.save(ctx, remOn, remMin, overdue, goalNotify)
                 Prefs.saveNotif(ctx, fields, hideOnLock)
+                Prefs.setWatchMirror(ctx, watch)
+                Prefs.setQuickCounterId(ctx, quick)
                 counters.filter { (it.id in shownC) != it.notify }.forEach { Repo.saveCounter(it.copy(notify = it.id in shownC)) }
                 trackers.filter { (it.id in shownT) != it.notify }.forEach { Repo.saveTracker(it.copy(notify = it.id in shownT)) }
                 Notifier.refresh(ctx)

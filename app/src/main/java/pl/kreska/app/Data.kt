@@ -109,6 +109,14 @@ object Prefs {
     fun overdueHours(ctx: Context): Int = sp(ctx).getInt("overdue_h", 4)
     fun goalNotify(ctx: Context): Boolean = sp(ctx).getBoolean("goal_notify", true)
 
+    /** Licznik kafelka i widżetu (−1 = pierwszy). */
+    fun quickCounterId(ctx: Context): Long = sp(ctx).getLong("quick_counter", -1L)
+    fun setQuickCounterId(ctx: Context, id: Long) = sp(ctx).edit().putLong("quick_counter", id).apply()
+
+    /** Liczniki z przyciskami także na zegarku (Wear OS) – osobne, nie-stałe powiadomienia. */
+    fun watchMirror(ctx: Context): Boolean = sp(ctx).getBoolean("watch_mirror", false)
+    fun setWatchMirror(ctx: Context, on: Boolean) = sp(ctx).edit().putBoolean("watch_mirror", on).apply()
+
     /** Parametry pokazywane w cichych powiadomieniach (klucze [NotifField]). */
     fun notifFields(ctx: Context): Set<NotifField> {
         val keys = sp(ctx).getStringSet("notif_fields", null) ?: return NotifField.defaults
